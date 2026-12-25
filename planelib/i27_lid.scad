@@ -11,7 +11,7 @@ include <fuselage2.scad>
 use <../scad_files/ws_servo_cam.scad>
 module boom(){}                 // fuselage2.scad draws the boom, switch it off here
 
-part = "front";                  // "front", "rear", "tub", "tab", "both", or a print part, see printParts
+part = "tub";                  // "front", "rear", "tub", "tab", "both", or a print part, see printParts
 move = 0;                       // front lid position: 0 = locked, slide = drop in position
 lift = 0;                       // front lid lifted by this height
 batteries = 1;                  // 1 or 2, for display and checks
@@ -49,15 +49,27 @@ wallT  = 5;
 // components
 // FT90M, data sheet: body 23.2x12, 32.5 with ears, ears 16.8 above the bottom, total height 25.5
 servoX  = 234;
-servoBottom = -4;               // also sets the camera height
+servoBottom = -2;               // also sets the camera height
 earY    = servoBottom+16.8;
 shaftX  = servoX+23.2/2-5.5;
-hornTop = servoBottom+27.5;     // top of the round servo horn, estimated, only changes the camera height
+hornTop = servoBottom+29;       // top of the servo horn, measured
+hornT   = 1.5;                  // thickness of the arms, estimated
 camR    = 18.5;                 // free turning radius for fork and camera
-camY    = servoBottom+24;       // floor of the camera recess, below the horn
-vtxX    = 160;  vtxFloor = 24.5;
+camY    = servoBottom+22;       // floor of the camera recess, below the horn
+vtxX    = 160;  vtxFloor = 25;
 tray    = [135,187,21];         // transmitter recess: x from, x to, half width. Leaves space for the plugs on all sides
-battY   = -0.7;
+// battery bed: flat floor for two strips of 25mm velcro side by side, low walls guide the battery
+bedX    = [-22,xBulk-0.5];      // from, to
+bedY    = -25.3;                // top of the floor
+bedW    = 50;                   // inner width
+bedWall = 2.4;                  // floor and guide walls, the space below is hollow with two ribs
+bedH    = 11;                   // height of the guide walls above the floor
+velcro  = 3;                    // hook and loop together, estimated
+battY   = bedY+velcro+45/2;     // center of the battery
+// flight controller SpeedyBee F405 Wing (52x32x19), long side in flight direction
+fcX     = -80;  fcY = -15;      // center, lower side of the board
+fcHoles = [31,22];              // x,z
+fcScrew = 2.5;                  // M3 cuts its own thread
 plug    = [6,13];               // the 4 pin Dubox plug (10.2 x 2.6mm) of the video system passes the bulkhead (y,z)
 plugServo = [6,10];             // same for the 3 pin servo plug
 xAnt    = 122;
@@ -84,6 +96,28 @@ module nub( z0, z1, y0, y1, l, lead=0 ) {
     }
 }
 
+// battery bed. The teeth of the fuselage joint (x=25 to 30) stay free, there the bed only touches the inner wall
+module bed() {
+    w = bedW/2+bedWall;
+    intersection(){
+        union(){
+            inner();
+            intersection(){ xmove(fl-260) xflip() vnf_polyhedron( vnf_small_offset( fvnf_0, -wallT+1 ) ); union(){ box(-100,24,-100,100,-100,100); box(31,300,-100,100,-100,100); } }
+        }
+        union(){
+            box(bedX[0],xBulk+1,bedY-bedWall,bedY,-w,w);
+            sides() box(bedX[0],xBulk+1,-60,bedY+bedH,bedW/2,w);
+            sides() box(bedX[0],xBulk+1,-60,bedY,7.5,9.1);
+        }
+    }
+}
+
+// four posts for the flight controller, 45 degree on the front side: printed without support
+module fcPosts() for(x=[-1,1]*fcHoles.x/2, z=[-1,1]*fcHoles.y/2) translate([fcX+x,0,z]) hull(){
+    translate([0,-26.5,0]) xrot(-90) cylinder(d=7,h=fcY+26.5,$fn=40);
+    translate([fcY+26.5,-26.5,0]) xrot(-90) cylinder(d=7,h=0.1,$fn=40);
+}
+
 // segs: segments of the fuselage, they have teeth at the joints x=-140, 30 and 200
 module tub(segs=[0,1,2,3]) {
     x0 = min(segs)==0 ? -300 : min(segs)==1 ? -140 : 30;
@@ -102,6 +136,8 @@ module tub(segs=[0,1,2,3]) {
                 sides() box(xH0-1, xH1+slide+1, hookTop-hookT-0.5, ySplit, lipX-clr-tongue-0.5, xi);
             }
             if(x1>xBulk) intersection(){ outer(); box(xBulk,xBulk+bulkT,-100,ySplit,-100,100); }
+            intersection(){ bed(); box(x0,x1,-100,100,-100,100); }
+            if(min(segs)<=1 && max(segs)>=1) intersection(){ outer(); fcPosts(); }
             // lips
             intersection(){
                 outer();
@@ -121,6 +157,9 @@ module tub(segs=[0,1,2,3]) {
                 }
             }
         }
+        // the battery bed is cut into the lower wall at the front
+        if(x1>xBulk) box(150,bedX[1],bedY,-12,-bedW/2,bedW/2);
+        for(x=[-1,1]*fcHoles.x/2, z=[-1,1]*fcHoles.y/2) translate([fcX+x,fcY-8,z]) xrot(-90) cylinder(d=fcScrew,h=20,$fn=30);
         // keep the holes for the long GFK rods open, also in the bulkhead and the blocks
         xmove(fl-260) xflip() tubes();
         // the long rods leave the bulkhead at an angle of about 15 degree, the nose needs straight guide pins
@@ -247,17 +286,24 @@ module battery() for(i=[0:batteries-1])
 module lidParts() {   // components carried by the lid
     box(vtxX-33.5/2, vtxX+33.5/2, vtxFloor+0.1, vtxFloor+10.6, -33.5/2, 33.5/2);
     box(servoX-11.6, servoX+11.6, servoBottom, servoBottom+23, -6.05, 6.05);
-    translate([shaftX,hornTop-1.8,0]) xrot(-90) cylinder(d=20,h=1.8);       // round horn
-    translate([shaftX,servoBottom+23,0]) xrot(-90) cylinder(d=7,h=4);
+    horn();
     box(servoX-16.3, servoX+16.3, earY+0.05, earY+2.5, -6.05, 6.05);
     camera();
 }
-// fork from ws_servo_cam.scad and a simple camera (19x19x24), looking forward
-module camera() translate([shaftX,hornTop+0.5,0]) xrot(-90) {
+// servo cross: 3 arms are kept and shortened, it lies in the 16mm recess of the fork (from the top) and is screwed to it.
+// Then fork and cross are put on the servo and secured with the regular screw in the center.
+module horn() translate([shaftX,hornTop,0]) {
+    translate([0,-hornT,0]) for(a=[0,90,-90]) yrot(a) box(0,7.8,0,hornT,-2,2);
+    translate([0,-hornT-2.5,0]) xrot(-90) cylinder(d=6,h=hornT+2.5,$fn=40);
+}
+// fork from ws_servo_cam.scad (its recess starts at 1.5) and a simple camera (19x19x24), looking forward
+module camera() translate([shaftX,hornTop-hornT-1.5,0]) xrot(-90) {
     servocam();
     translate([-9.5,-9.5,3.5]) cube([19,19,19]);
     translate([9.4,0,13]) yrot(90) cylinder(d=14,h=5,$fn=40);
 }
+
+module fc() translate([fcX,fcY,0]) box(-26,26,0.05,19,-16,16);
 
 module front_placed() translate([move,lift,0]) children();
 
@@ -271,7 +317,7 @@ if( part=="both" ) {
     color("Silver") render(convexity=6) tab();
     color("SteelBlue") render(convexity=6) rearHood();
     front_placed() color("Orange") render(convexity=6) frontLid();
-    if(show_parts) { color("RoyalBlue") battery(); front_placed() color("DimGray") render(convexity=6) camera(); }
+    if(show_parts) { color("RoyalBlue") battery(); color("Green") fc(); front_placed() color("DimGray") render(convexity=6) camera(); }
 }
 
 // print parts standing on the print bed
