@@ -164,6 +164,16 @@ function fuse_vnf( height=[[0,0]], width=[[0,0]], offset=[[0,0]], wall=0, steps=
 
 // external called fuse modules, to be implemented (see also fuseflage.scad):
 //module fuseSolid
+// finger grip of the i26 (fuseFinger), but less deep in z. The opening at the outside keeps its size.
+finger_depth = 0.65;  // 1 = same depth as i26
+module fuse2Finger( r=0 )
+{
+    z0 = 54;                 // outside of the fuselage
+    d0 = z0 - 32.8;          // depth of the i26 grip
+    k = ( finger_depth*d0 - r/2 ) / ( d0 - r/2 ); // keeps the wall thickness at the deepest point
+    translate([0,0,-z0]) scale([1,1,k]) translate([0,0,z0]) fuseFinger( df=25-r ); // here r has only the half effect
+}
+
 module fuse2Solid( seg=0, r=0 )
 {
     difference(){
@@ -177,8 +187,8 @@ module fuse2Solid( seg=0, r=0 )
 			}
 		}
 		union(){
-			fuseFinger( df=25-r );  // here r has only the half effect 
-			mirror([0,0,1]) fuseFinger(  df=25-r  );
+			fuse2Finger( r );
+			mirror([0,0,1]) fuse2Finger( r );
 			// 3mm cutout for wind with SD6060 profile, oversize is 0.5mm:
 			spant3d( d=5, offset=+(o(zBase)+[0,0,r]), size=s(zBase), r=0.5-r, p=pSD6060 );
 			spant3d( d=5, offset=-(o(zBase)+[0,0,r+5]), size=s(zBase), r=0.5-r, p=pSD6060 ); // spant3d is not centered, so we need to substract 5mm to the offset
