@@ -33,9 +33,10 @@ xHooks = [for(i=[0:3]) -13+i*pitch];   // no hook at the joints x=30 and xCut
 xH0    = xHooks[0]-3;            // tongue start and end
 xH1    = xHooks[3]+hookL+9;
 xCut   = 104;                   // joint of the two front lid parts
-// print parts, max. height 200mm: name, x from, x to. They are printed with the front side down (the nose stands
-// on its tip), only the tab stands on its rear side.
-printParts = [ ["print_nose",xCut,300], ["print_lid",-100,xCut], ["print_hood",-200,0],
+xTip   = 263;                   // joint of the nose tip, in front of the camera
+// print parts, max. height 200mm: name, x from, x to. They are printed with the front side down, only the tab
+// and the nose tip stand on their rear side.
+printParts = [ ["print_tip",xTip,300], ["print_nose",xCut,xTip], ["print_lid",-100,xCut], ["print_hood",-200,0],
                ["print_tub0",-300,-140], ["print_tub1",-150,30], ["print_tub2",20,300], ["print_tab",200,300] ];
 
 xRear  = -115;                  // rear end of the rear hood
@@ -227,6 +228,8 @@ module frontLid() {
                     box(xNose, 252, earY-3, earY, -100, 100);
                     // floor of the camera recess
                     translate([shaftX,camY-3,0]) xrot(-90) cylinder(r=camR+2,h=3);
+                    // blocks for the pins of the nose tip
+                    sides() box(xTip-8, xTip+12, -1, 7, 12.5, 40);
                     // sockets for the guide rods
                     sides() box(xNose, xNose+9, -5, 5, 31, 100);
                 }
@@ -273,6 +276,8 @@ module frontLid() {
             xmove(fl-260) xflip() tubes( angs=[180,148,-148], path=fuse_path );
             box(xCut-12, xCut+12, -100, 100, -100, 100);
         }
+        // two 12mm pieces of GFK rod align the nose tip
+        sides() translate([xTip-6.5,3,16]) yrot(90) cylinder(d=pinD,h=13,$fn=30);
         // guide rods and locking screw
         sides() translate([xNose-1,0,36]) yrot(90) cylinder(d=pinD+0.3,h=8.5,$fn=30);
         translate([xBulk+9,-60,0]) xrot(-90) cylinder(d=3.4,h=50,$fn=30);
@@ -333,11 +338,11 @@ if( part=="both" ) {
 // print parts standing on the print bed
 module printPart(name) {
     p = [for(q=printParts) if(q[0]==name) q][0];
-    lowest = name=="print_nose" ? fl-260 : name=="print_hood" ? xSplit-gap : name=="print_tub2" ? xBulk+bulkT : p[2];
-    rearDown = name=="print_tab" ? xBulk : undef;   // x of the rear end
+    lowest = name=="print_hood" ? xSplit-gap : name=="print_tub2" ? xBulk+bulkT : p[2];
+    rearDown = name=="print_tab" ? xBulk : name=="print_tip" ? xTip : undef;   // x of the rear end
     translate([0,0, is_undef(rearDown) ? lowest : -rearDown]) yrot( is_undef(rearDown) ? 90 : -90 ) intersection(){
         union(){
-            if(name=="print_nose" || name=="print_lid") frontLid();
+            if(name=="print_tip" || name=="print_nose" || name=="print_lid") frontLid();
             if(name=="print_hood") rearHood();
             if(name=="print_tab") tab();
             if(name=="print_tub0") tub([0]);
