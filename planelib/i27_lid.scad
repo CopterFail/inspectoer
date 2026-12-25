@@ -11,7 +11,7 @@ include <fuselage2.scad>
 use <../scad_files/ws_servo_cam.scad>
 module boom(){}                 // fuselage2.scad draws the boom, switch it off here
 
-part = "tub";                  // "front", "rear", "tub", "tab", "both", or a print part, see printParts
+part = "both";                  // "front", "rear", "tub", "tab", "both", or a print part, see printParts
 move = 0;                       // front lid position: 0 = locked, slide = drop in position
 lift = 0;                       // front lid lifted by this height
 batteries = 1;                  // 1 or 2, for display and checks
@@ -58,12 +58,13 @@ camR    = 18.5;                 // free turning radius for fork and camera
 camY    = servoBottom+22;       // floor of the camera recess, below the horn
 vtxX    = 160;  vtxFloor = 25;
 tray    = [135,187,21];         // transmitter recess: x from, x to, half width. Leaves space for the plugs on all sides
-// battery bed: flat floor for two strips of 25mm velcro side by side, low walls guide the battery
+// battery bed: the inner shape is only 50mm wide here and has a flat floor for two strips of 25mm velcro side by side.
+// The space around it is solid, the slicer fills it with little infill.
 bedX    = [-22,xBulk-0.5];      // from, to
 bedY    = -25.3;                // top of the floor
 bedW    = 50;                   // inner width
-bedWall = 2.4;                  // floor and guide walls, the space below is hollow with two ribs
-bedH    = 11;                   // height of the guide walls above the floor
+bedTop  = 5;                    // top of the sides: guides the battery, leaves space for cables below the hooks
+bedEnd  = 186;                  // the sides end here, free space for the plugs at the bulkhead
 velcro  = 3;                    // hook and loop together, estimated
 battY   = bedY+velcro+45/2;     // center of the battery
 // flight controller SpeedyBee F405 Wing (52x32x19), long side in flight direction
@@ -96,20 +97,21 @@ module nub( z0, z1, y0, y1, l, lead=0 ) {
     }
 }
 
-// battery bed. The teeth of the fuselage joint (x=25 to 30) stay free, there the bed only touches the inner wall
-module bed() {
-    w = bedW/2+bedWall;
+// solid material around the battery. The teeth of the fuselage joint (x=25 to 30) stay free, there it only touches the inner wall
+module bed() difference(){
     intersection(){
         union(){
             inner();
-            intersection(){ xmove(fl-260) xflip() vnf_polyhedron( vnf_small_offset( fvnf_0, -wallT+1 ) ); union(){ box(-100,24,-100,100,-100,100); box(31,300,-100,100,-100,100); } }
+            intersection(){ xmove(fl-260) xflip() vnf_polyhedron( vnf_small_offset( fvnf_0, -wallT+1 ) ); union(){ box(-100,24,-100,100,-49.5,49.5); box(31,300,-100,100,-100,100); } }
         }
         union(){
-            box(bedX[0],xBulk+1,bedY-bedWall,bedY,-w,w);
-            sides() box(bedX[0],xBulk+1,-60,bedY+bedH,bedW/2,w);
-            sides() box(bedX[0],xBulk+1,-60,bedY,7.5,9.1);
+            box(bedX[0],xBulk+1,-60,bedY,-60,60);
+            // sides, 45 degree at the front end: printed without support
+            sides() translate([0,-60,0]) xrot(-90) linear_extrude(bedTop+60) polygon([[bedX[0],-bedW/2],[bedEnd,-bedW/2],[bedEnd+35,-bedW/2-35],[bedX[0],-bedW/2-35]]);
         }
     }
+    sides() fuse2Finger(0);     // keep the finger grips
+    wingElectric();             // keep the tunnels for the cables to the wings
 }
 
 // four posts for the flight controller, 45 degree on the front side: printed without support
