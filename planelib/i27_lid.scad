@@ -36,7 +36,7 @@ xCut   = 104;                   // joint of the two front lid parts
 // print parts, max. height 200mm: name, x from, x to. They are printed with the front side down (the nose stands
 // on its tip), only the tab stands on its rear side.
 printParts = [ ["print_nose",xCut,300], ["print_lid",-100,xCut], ["print_hood",-200,0],
-               ["print_tub0",-300,-140], ["print_tub1",-140,30], ["print_tub2",30,300], ["print_tab",200,300] ];
+               ["print_tub0",-300,-140], ["print_tub1",-150,30], ["print_tub2",20,300], ["print_tab",200,300] ];
 
 xRear  = -115;                  // rear end of the rear hood
 xSplit = -20;                   // front lid / rear hood
@@ -47,12 +47,14 @@ xNose  = xBulk+bulkT+gap;       // start of the nose
 wallT  = 5;
 
 // components
-servoX  = 234;  servoBottom = -7.5;  // servoBottom also sets the camera height
-  earY = servoBottom+15.9;  // check the ear height on the real servo
-shaftX  = servoX+23.2/2-5.9;
-hornTop = servoBottom+31;       // top of the round servo horn, check on the real servo
+// FT90M, data sheet: body 23.2x12, 32.5 with ears, ears 16.8 above the bottom, total height 25.5
+servoX  = 234;
+servoBottom = -4;               // also sets the camera height
+earY    = servoBottom+16.8;
+shaftX  = servoX+23.2/2-5.5;
+hornTop = servoBottom+27.5;     // top of the round servo horn, estimated, only changes the camera height
 camR    = 18.5;                 // free turning radius for fork and camera
-camY    = hornTop-2.5;          // floor of the camera recess
+camY    = servoBottom+24;       // floor of the camera recess, below the horn
 vtxX    = 160;  vtxFloor = 24.5;
 tray    = [135,187,21];         // transmitter recess: x from, x to, half width. Leaves space for the plugs on all sides
 battY   = -0.7;
@@ -82,20 +84,28 @@ module nub( z0, z1, y0, y1, l, lead=0 ) {
     }
 }
 
-module tub() {
+// segs: segments of the fuselage, they have teeth at the joints x=-140, 30 and 200
+module tub(segs=[0,1,2,3]) {
+    x0 = min(segs)==0 ? -300 : min(segs)==1 ? -140 : 30;
+    x1 = max(segs)==0 ? -140 : max(segs)==1 ? 30 : 300;
     difference(){
         union(){
             difference(){
-                fuse2Segment([0,1,2,3]);
+                union(){
+                    fuse2Segment(segs);
+                    // segments 2 and 3 are one part, close the gap of the joint
+                    if(max(segs)==3) difference(){ intersection(){ outer(); box(192,xBulk+1,-100,100,-100,100); } inner(); }
+                }
                 lidSpace(gap);
                 box(xBulk-10,300,ySplit-0.01,100,-100,100);
                 // free way for the hooks (the wing root recess bulges into the fuselage)
                 sides() box(xH0-1, xH1+slide+1, hookTop-hookT-0.5, ySplit, lipX-clr-tongue-0.5, xi);
             }
-            intersection(){ outer(); box(xBulk,xBulk+bulkT,-100,ySplit,-100,100); }
+            if(x1>xBulk) intersection(){ outer(); box(xBulk,xBulk+bulkT,-100,ySplit,-100,100); }
             // lips
             intersection(){
                 outer();
+                box(x0,x1,-100,100,-100,100);
                 sides() for(x=xHooks) translate([x,0,0]) {
                     nub( xi+0.5, lipX, ySplit-lipT, ySplit, hookL );
                     box(0,hookL,ySplit-lipT,ySplit,xi,xi+5);
@@ -104,6 +114,7 @@ module tub() {
             // blocks for the guide rods and for the screws of the rear hood
             intersection(){
                 outer();
+                box(x0,x1,-100,100,-100,100);
                 union(){
                     sides() box(xBulk-8, xBulk+1, -5, 5, 31, 100);
                     sides() box(screwX-6, screwX+6, 11, ySplit, screwZ-5, 49);
@@ -209,7 +220,7 @@ module frontLid() {
         translate([shaftX,camY,0]) xrot(-90) cylinder(r=camR,h=60,$fn=80);
         box(servoX-17, servoX+17, earY, 60, -6.6, 6.6);
         box(servoX-12, servoX+12, earY-10, earY+1, -6.4, 6.4);
-        for(x=[-14,14]) translate([servoX+x,earY-4,0]) xrot(-90) cylinder(d=1.6,h=6,$fn=20);
+        for(x=[-14.3,14.3]) hull() for(dx=[-0.4,0.4]) translate([servoX+x+dx,earY-4,0]) xrot(-90) cylinder(d=1.6,h=6,$fn=20); // ear screws, 28 to 29.4mm
         sides() box(xNose+3, xNose+20, earY-4, earY+1, 14, 28);                 // cables pass the shelf
         // holes for short GFK rods to align the two parts of the lid
         intersection(){
@@ -235,7 +246,9 @@ module battery() for(i=[0:batteries-1])
 
 module lidParts() {   // components carried by the lid
     box(vtxX-33.5/2, vtxX+33.5/2, vtxFloor+0.1, vtxFloor+10.6, -33.5/2, 33.5/2);
-    box(servoX-11.6, servoX+11.6, servoBottom, servoBottom+22.5, -6.05, 6.05);
+    box(servoX-11.6, servoX+11.6, servoBottom, servoBottom+23, -6.05, 6.05);
+    translate([shaftX,hornTop-1.8,0]) xrot(-90) cylinder(d=20,h=1.8);       // round horn
+    translate([shaftX,servoBottom+23,0]) xrot(-90) cylinder(d=7,h=4);
     box(servoX-16.3, servoX+16.3, earY+0.05, earY+2.5, -6.05, 6.05);
     camera();
 }
@@ -271,7 +284,9 @@ module printPart(name) {
             if(name=="print_nose" || name=="print_lid") frontLid();
             if(name=="print_hood") rearHood();
             if(name=="print_tab") tab();
-            if(name=="print_tub0" || name=="print_tub1" || name=="print_tub2") tub();
+            if(name=="print_tub0") tub([0]);
+            if(name=="print_tub1") tub([1]);
+            if(name=="print_tub2") tub([2,3]);
         }
         box(p[1],p[2],-100,100,-100,100);
     }
