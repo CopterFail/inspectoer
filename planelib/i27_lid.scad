@@ -65,6 +65,10 @@ bedY    = -25.3;                // top of the floor
 bedW    = 50;                   // inner width
 bedTop  = 5;                    // top of the sides: guides the battery, leaves space for cables below the hooks
 bedEnd  = 186;                  // the sides end here, free space for the plugs at the bulkhead
+// pocket for the XT60 battery connector in the left side of the bed, a 3mm wall to the battery remains
+xtX     = [56,101];             // flat part. 45 degree ramps at both ends: for the cables, printed without support
+xtZ     = [28,46];              // from, to (left side, z is negative)
+xtD     = 20;                   // depth below bedTop
 velcro  = 3;                    // hook and loop together, estimated
 battY   = bedY+velcro+45/2;     // center of the battery
 // flight controller SpeedyBee F405 Wing (52x32x19), long side in flight direction
@@ -112,6 +116,7 @@ module bed() difference(){
     }
     sides() fuse2Finger(0);     // keep the finger grips
     wingElectric();             // keep the tunnels for the cables to the wings
+    translate([0,0,-xtZ[1]]) linear_extrude(xtZ[1]-xtZ[0]) polygon([[xtX[0],bedTop-xtD],[xtX[1],bedTop-xtD],[xtX[1]+xtD+1,bedTop+1],[xtX[0]-xtD-1,bedTop+1]]);
 }
 
 // four posts for the flight controller, 45 degree on the front side: printed without support
@@ -307,6 +312,9 @@ module camera() translate([shaftX,hornTop-hornT-1.5,0]) xrot(-90) {
 
 module fc() translate([fcX,fcY,0]) box(-26,26,0.05,19,-16,16);
 
+// mated XT60 pair with solder joints
+module xt60() box((xtX[0]+xtX[1])/2-21,(xtX[0]+xtX[1])/2+21,bedTop-xtD+0.1,bedTop-xtD+8.3,-(xtZ[0]+xtZ[1])/2-8.1,-(xtZ[0]+xtZ[1])/2+8.1);
+
 module front_placed() translate([move,lift,0]) children();
 
 // render() is needed for the preview (F5), otherwise the CSG tree gets too large and nothing is shown
@@ -319,7 +327,7 @@ if( part=="both" ) {
     color("Silver") render(convexity=6) tab();
     color("SteelBlue") render(convexity=6) rearHood();
     front_placed() color("Orange") render(convexity=6) frontLid();
-    if(show_parts) { color("RoyalBlue") battery(); color("Green") fc(); front_placed() color("DimGray") render(convexity=6) camera(); }
+    if(show_parts) { color("RoyalBlue") battery(); color("Green") fc(); color("Yellow") xt60(); front_placed() color("DimGray") render(convexity=6) camera(); }
 }
 
 // print parts standing on the print bed
