@@ -22,6 +22,7 @@ function s(z) = 250 - (z-50) / 500 * (250-170);	// calculate the size of the win
 // Define some specific z values:
 zBase   = 50;  // position of the fuselage/wing 
 zBoom   = 150; // motor mount
+nacelleW = 28.4; // i27: width of the nacelle, both wing parts end flat at zBoom +-nacelleW/2, see i27_nacelle.scad
 zRuder1 = 280; // start of the ruder
 zRuderDist = 90; // size of the 1st and the 3rd ruder mount
 zHorn   = zRuder1+zRuderDist; // position of the ruder horn 
@@ -130,6 +131,7 @@ module wingSegment( s=[s(zBase),s(zBoom)], o=[o(zBase),o(zBoom)] )
             wingPolyLine( d=dPoly, pt=ptQRuder, off=[+0,+0] );
             wingElectric();
              
+            translate([-400,-100,zBoom-nacelleW/2-0.1]) cube([800,200,nacelleW+0.2]); // i27: space for the nacelle
             *wingMotor(diff=0.3, holes=false);
             *wingMotorPlate(diff=0.3, holes=false);
             

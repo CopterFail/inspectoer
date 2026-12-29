@@ -26,7 +26,7 @@ pitch  = 45;
 slide  = pitch/2;
 tongue = 2.7;
 ySplit = 20;                    // parting line, above the wing root (max. y=18.2)
-xi     = 47.2;                  // smallest inner half width in the hook area
+xi     = 42.6;                  // smallest inner half width in the hook area
 lipX   = xi-3.5;
 hookTop = ySplit-lipT-clr;
 xHooks = [for(i=[0:3]) -13+i*pitch];   // no hook at the joints x=30 and xCut
@@ -54,7 +54,7 @@ servoBottom = -2;               // also sets the camera height
 earY    = servoBottom+16.8;
 shaftX  = servoX+23.2/2-5.5;
 hornTop = servoBottom+29;       // top of the servo horn, measured
-hornT   = 1.5;                  // thickness of the arms, estimated
+hornT   = 1.5;                  // thickness of the arms, measured
 camR    = 18.5;                 // free turning radius for fork and camera
 camY    = servoBottom+22;       // floor of the camera recess, below the horn
 vtxX    = 160;  vtxFloor = 25;
@@ -68,7 +68,7 @@ bedTop  = 5;                    // top of the sides: guides the battery, leaves 
 bedEnd  = 186;                  // the sides end here, free space for the plugs at the bulkhead
 // pocket for the XT60 battery connector in the left side of the bed, a 3mm wall to the battery remains
 xtX     = [56,101];             // flat part. 45 degree ramps at both ends: for the cables, printed without support
-xtZ     = [28,46];              // from, to (left side, z is negative)
+xtZ     = [28,45];              // from, to (left side, z is negative)
 xtD     = 20;                   // depth below bedTop
 velcro  = 3;                    // hook and loop together, estimated
 battY   = bedY+velcro+45/2;     // center of the battery
@@ -117,8 +117,11 @@ module bed() difference(){
     }
     sides() fuse2Finger(0);     // keep the finger grips
     wingElectric();             // keep the tunnels for the cables to the wings
-    translate([0,0,-xtZ[1]]) linear_extrude(xtZ[1]-xtZ[0]) polygon([[xtX[0],bedTop-xtD],[xtX[1],bedTop-xtD],[xtX[1]+xtD+1,bedTop+1],[xtX[0]-xtD-1,bedTop+1]]);
+    xtPocket();
 }
+
+module xtPocket() translate([0,0,-xtZ[1]]) linear_extrude(xtZ[1]-xtZ[0]) polygon([[xtX[0],bedTop-xtD],[xtX[1],bedTop-xtD],
+    [xtX[1]+xtD+1,bedTop+1],[xtX[1]+xtD+1,hookTop],[xtX[0]-xtD-1,hookTop],[xtX[0]-xtD-1,bedTop+1]]);
 
 // four posts for the flight controller, 45 degree on the front side: printed without support
 module fcPosts() for(x=[-1,1]*fcHoles.x/2, z=[-1,1]*fcHoles.y/2) translate([fcX+x,0,z]) hull(){
@@ -165,6 +168,7 @@ module tub(segs=[0,1,2,3]) {
                 }
             }
         }
+        if(max(segs)>=2) xtPocket();       // also cut into the inner side of the wall, 3mm remain
         // the battery bed is cut into the lower wall at the front
         if(x1>xBulk) box(150,bedX[1],bedY,-12,-bedW/2,bedW/2);
         for(x=[-1,1]*fcHoles.x/2, z=[-1,1]*fcHoles.y/2) translate([fcX+x,fcY-8,z]) xrot(-90) cylinder(d=fcScrew,h=20,$fn=30);

@@ -44,11 +44,14 @@ fuse_height = bezier_join([   // segmente y(x) , hoehe
         mkbez( [165,80], [fl-20,30], [100,0], [30,0]),
         mkbez( [fl-20,30], [fl,3], [20,0], [0,-20])],
         steps);
+fuse_front = 97.5;  // width in front of the wing, was 110
 fuse_width = bezier_resample( 
         bezier_join([   // segmente z(x) , breite
-            mkbez( [0,1], [140,110], [0,35], [100,0]),   // point1 -> point2 with dir1 and dir2
-            mkbez( [140,110], [350,110], [35,0], [30,0]),    
-            mkbez( [350,110], [fl-20,110], [35,0], [30,0]),    
+            // slim in front of the wing: 12mm distance to the 7 inch propellers (x=25 to 45), full width again at the wing
+            mkbez( [0,1], [140,fuse_front], [0,35], [100,0]),   // point1 -> point2 with dir1 and dir2
+            mkbez( [140,fuse_front], [255,fuse_front], [35,0], [30,0]),
+            mkbez( [255,fuse_front], [345,110], [30,0], [30,0]),
+            mkbez( [345,110], [fl-20,110], [35,0], [30,0]),    
             mkbez( [fl-20,110], [fl,3], [20,0], [0,-20])],
             steps),
         fuse_height);
