@@ -40,6 +40,47 @@ module wingBow( draw = true )
 }
 
 
+// alternative wing tip, curved upwards by 45 degree. Used by wing_3_up_*.scad
+// Outline and bend are one smooth curve each, without a kink from the wing to the end of the tip.
+upAng   = 45;       // angle at the end
+upBend  = 78;       // the bend is spread over this length
+upLen   = 102;      // complete length along the tip
+upRound = 2.4;      // shape of the outline: larger = more chord at the outside, rounder end
+upSweep = 0.55;     // part of the chord reduction at the leading edge, the rest is at the trailing edge
+function upA(t) = let(u=max(0,min(1,t/upBend))) upAng*u*u*(3-2*u);          // angle at the length t
+function upSum(v) = v*[for(a=v) 1];
+// position at the length t: [up, outwards, angle]
+function upPath(t, m=60) = let(a=[for(k=[0.5:1:m]) upA(t*k/m)]) [upSum([for(b=a) sin(b)])*t/m, upSum([for(b=a) cos(b)])*t/m, upA(t)];
+function upC0(t) = s(zBow+t);                                               // taper and sweep of the wing go on
+function upC(t) = upC0(t) * sqrt(max(0.0004, 1-pow(max(0,t)/upLen,upRound)));
+function upNose(t) = o(zBow+t).x - upSweep*(upC0(t)-upC(t));
+
+// starts 0.5mm inside the wing, so that both become one solid
+module wingBowUpDraw( p=pSD6060, n=60 )
+{
+    N = len(p);
+    ts = [ -0.5, for(i=[1:n]) upLen*(1-pow(1-i/n,1.8)) ];     // closer steps at the end
+    points = [ for(t=ts) let(q=upPath(t), c=upC(t)) for(a=p) [ upNose(t)-a.x*c, q[0]+a.y*c*cos(q[2]), zBow+q[1]-a.y*c*sin(q[2]) ] ];
+    faces = [ [for(i=[0:N-1]) i], [for(i=[N-1:-1:0]) i+n*N],
+        for(j=[0:n-1]) for(i=[0:N-1]) [i+j*N, i+(j+1)*N, (i+1)%N+(j+1)*N, (i+1)%N+j*N] ];
+    polyhedron( points, faces, convexity=8 );
+}
+
+module wingBowUp()
+{
+    difference(){
+        wingBowUpDraw();
+        intersection(){     // the straight rods end at the beginning of the arc
+            union(){
+                wingPolyLine( d=dPoly, pt=ptWingNose, off=[+2,+0.5] );
+                wingPolyLine( d=dPoly, pt=ptQRuder, off=[+0,+0] );
+            }
+            translate([-300,-50,0]) cube([400,100,zBow+8]);
+        }
+    }
+}
+
+
 /* the next ideas to implement are:
 
 // test for ploy3D
