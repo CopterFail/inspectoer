@@ -230,6 +230,9 @@ module tail()
     //}
 }
 
+// i27: two M2x10 screws with nuts hold the vertical tail on the tongue of the tail mount (right side), see i27_nacelle.scad
+module tailScrews() for(x=[-450,-470]) translate([x,38,zBoom-0.2]) ScrewAndHexNut( m=2, dist=9.2 );
+
 module sideSolid(r=0)
 {
     bardist = 130;
@@ -252,6 +255,7 @@ module sideSolid(r=0)
 			}
         heigtSolid();        
         mirror( [0,0,1] )tubeFlansh2(r=0.2);
+        mirror( [0,0,1] ) tailScrews();
 		translate([-420, yoff+tailz0-3, 0])
 			heigtSolid(r=0);
     }

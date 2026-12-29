@@ -6,7 +6,7 @@
 include <inspectoer.scad>
 use <boom_test.scad>            // section(), alongX()
 
-part = "both";          // "nacelle", "plate", "both", for printing: also "boom0" (front), "boom1" (rear)
+part = "both";          // "nacelle", "plate", "both", for printing: also "boom", "tail" (left, with cable channel), "tail_right"
 
 nW     = nacelleW;      // width, both wing parts end flat at zBoom +-nW/2
 axisY  = 12;            // motor and boom axis, same as i26
@@ -20,14 +20,17 @@ xSock  = -178;          // rear end of the socket
 xCav   = -33;           // rear end of the cavity, main spar is behind it
 plateScrew = [18,9];    // y and z distance of the plate screws from the axis
 
-// tail boom: plug, four 1.5mm GFK rods in the corners, a short piece of 8mm tube at the rear end for the unchanged i26 tail
+// tail boom: plug and four 1.5mm GFK rods in the corners. They are 250mm long, half of a 500mm rod.
+// The rear part (tailMount) is glued on the rods. It replaces the 8mm tube and its flange (tubeFlansh2) of the i26,
+// the horizontal tail is unchanged, the vertical tail got holes for two M2 screws (tailScrews).
 rodD   = 2;  rodP = 7.5;
+rodL   = 250;
 cabD   = 8.5; cabY = 3.5;       // channel for the servo cable with its plug
-xEnd   = -418;                  // rear end, the horizontal tail starts at -420
-xMid   = -273;                  // joint of the two printed parts, glued on the rods
-tubeL  = 50;                    // the 8mm tube is glued into the boom by this length ...
-xTubeEnd = -490;                // ... and ends here, same as on the i26
-xCable = -352;                  // the cable leaves the boom at the top
+xMid   = -318;                  // joint between boom and tail mount
+xTail  = -530;                  // rear end of the tail mount
+hrX    = -420; hrY = tailz0+10; // nose of the horizontal tail, see HRuder1()
+hrClr  = 0.2;
+xHrCab = -485;                  // opening for the servo cable in the lower side of the horizontal tail (left side only)
 
 module atAxis() translate([0,axisY,zBoom]) children();
 module frontSection(l,x0) atAxis() alongX(x0,l) polygon([for(a=[[-1,-1],[1,-1],[1,1],[-1,1]]) each
@@ -83,28 +86,61 @@ module motorPlate() difference(){
     }
 }
 
+module boomRods(d=rodD, extra=1) for(y=[-1,1]*rodP, z=[-1,1]*rodP)
+    translate([xSock+jL-1-rodL-extra,y,z]) rotate([0,90,0]) cylinder(d=d,h=rodL+extra,$fn=24);
+
 module tailBoom() atAxis() difference(){
     union(){
-        alongX(xEnd,xSock-xEnd) section(jW,jCham);
+        alongX(xMid,xSock-xMid) section(jW,jCham);
         alongX(xSock-0.01,jL-1.5) section(jW,jCham,0.6);
         hull(){ alongX(xSock+jL-1.52,0.01) section(jW,jCham,0.6); alongX(xSock+jL-0.01,0.01) section(jW-2,jCham-0.5,0.6); }
     }
-    for(y=[-1,1]*rodP, z=[-1,1]*rodP) translate([xEnd-1,y,z]) rotate([0,90,0]) cylinder(d=rodD,h=xSock+jL-xEnd,$fn=24);
+    boomRods();
     for(x=jScrews) translate([xSock+x,-jW/2-1,0]) rotate([-90,0,0]) cylinder(d=4,h=9,$fn=30);     // M3 inserts
-    // servo cable, 45 degree exit
-    translate([xCable,cabY,0]) rotate([0,90,0]) cylinder(d=cabD,h=200+jL,$fn=40);
-    hull() for(a=[0,30]) translate([xCable+cabD/2-a+4,cabY+a,0]) sphere(d=cabD,$fn=40);
-    translate([xEnd-1,0,0]) rotate([0,90,0]) cylinder(d=8.2,h=tubeL+1,$fn=50);
+    translate([xMid-1,cabY,0]) rotate([0,90,0]) cylinder(d=cabD,h=300,$fn=40);
 }
-module boomTube() atAxis() translate([xTubeEnd,0,0]) rotate([0,90,0]) cylinder(d=8,h=xEnd+tubeL-xTubeEnd,$fn=50);
 
-module boomPart(n) intersection(){ tailBoom(); translate([n==0?xMid:-600,-100,0]) cube([n==0?300:600+xMid,300,400]); }
+// runs below the horizontal tail. The tongue goes through its slot into the vertical tail, same size as tubeFlansh2()
+module tailMount(cable=true) difference(){
+    union(){
+        difference(){
+            atAxis() hull(){
+                alongX(-496,496+xMid) section(jW,jCham);
+                translate([0,5,0]) alongX(xTail,0.01) section(8,2);
+            }
+            translate([hrX,hrY,0]) heigtSolid(r=hrClr);
+            translate([hrX-300,hrY,zBoom-50]) cube([301,50,100]);
+        }
+        // fills the cutouts for the old flange in the horizontal tail
+        atAxis() translate([-500,0,0]) rotate([0,90,0]) cylinder(d=11,h=60,$fn=50);
+        atAxis() intersection(){
+            hull() for(x=[-450,-460]) translate([x,-5,-4]) cylinder(d=20,h=7);
+            translate([-500,-5,-10]) cube([100,20,20]);
+        }
+        atAxis() hull(){
+            translate([-460,40,0]) cube([40,1,3],center=true);
+            translate([-460,0,0]) cube([40,1,9],center=true);
+        }
+    }
+    tailScrews();
+    atAxis() {
+        boomRods();
+        // servo cable: goes down below the horizontal tail and leaves the mount at the inner side
+        if(cable) {
+            p = [[xMid+1,cabY,0],[-383,cabY,0],[-428,-5,0],[-462,-5,-2],[xHrCab+2,-3.5,-9]];
+            for(i=[0:len(p)-2]) hull() for(q=[p[i],p[i+1]]) translate(q) sphere(d=cabD,$fn=40);
+            translate([xHrCab-6,-5,-20]) cube([12,30,13]);
+        }
+    }
+}
 
 module show_nacelle(){
-    if(part=="both"){ color("SteelBlue") render() nacelle(); color("Orange") render() motorPlate(); color("Silver") render() tailBoom(); color("DimGray") boomTube(); }
+    if(part=="both"){ color("SteelBlue") render() nacelle(); color("Orange") render() motorPlate(); color("Silver") render() tailBoom(); color("Orange") render() tailMount(); }
     if(part=="nacelle") translate([0,0,zBoom+nW/2]) rotate([180,0,0]) nacelle();    // outer side down
-    if(part=="boom0") translate([0,0,-xMid]) rotate([0,-90,0]) translate([0,-axisY,-zBoom]) boomPart(0);   // joint down, plug up
-    if(part=="boom1") translate([0,0,xMid]) rotate([0,90,0]) translate([0,-axisY,-zBoom]) boomPart(1);    // joint down
+    if(part=="boom") translate([0,0,-xMid]) rotate([0,-90,0]) translate([0,-axisY,-zBoom]) tailBoom();   // joint down, plug up
+    // lying on the outer side
+    if(part=="tail") mirror([0,1,0]) translate([-xMid,-axisY,zBoom+jW/2]) rotate([180,0,0]) tailMount();
+    if(part=="tail_right") translate([-xMid,axisY,zBoom+jW/2]) rotate([180,0,0]) tailMount(cable=false);
     if(part=="plate") translate([0,0,-xFace+plateT]) rotate([0,-90,0]) translate([0,-axisY,-zBoom]) motorPlate();
 }
 show_nacelle();

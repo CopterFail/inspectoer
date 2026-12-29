@@ -18,7 +18,7 @@ bothSides() {
     color("SteelBlue") render(convexity=6) nacelle();
     color("Orange") render(convexity=6) motorPlate();
     color("Silver") render(convexity=6) tailBoom();
-    color("Black") boomTube();
+    color("SteelBlue") render(convexity=6) tailMount();
     if(props) atAxis() {
         color("DimGray") translate([xFace,0,0]) rotate([0,90,0]) cylinder(d=28.5,h=20);
         color("Red",0.35) translate([xFace+22,0,0]) rotate([0,90,0]) cylinder(d=177.8,h=2,$fn=80);

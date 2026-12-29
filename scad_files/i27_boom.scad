@@ -1,3 +1,3 @@
 include <../planelib/i27_nacelle.scad>
 
-part = "boom1";   // 2x
+part = "boom";   // 2x

@@ -1,3 +1,3 @@
 include <../planelib/i27_nacelle.scad>
 
-part = "boom0";   // 2x
+part = "tail_right";   // no cable
