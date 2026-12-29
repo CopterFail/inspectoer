@@ -202,7 +202,7 @@ module RuderHorn( dbase, daxsis=2.2, dwire=2, pos=[0,0,0], rot=[0,0,0], h=2, a=1
         difference(){
             union(){
                 hull(){
-                    translate([0,0,0])  cylinder( d=dbase-2, h=h, center=false );
+                    if( dbase>2 ) cylinder( d=dbase-2, h=h, center=false );   // dbase=0: no base, see HRuder2()
                     translate([-a,0,0]) cylinder( d=2, h=h, center=false );
                     }
                 hull(){
