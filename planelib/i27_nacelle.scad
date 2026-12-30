@@ -12,13 +12,15 @@ nW     = nacelleW;      // width, both wing parts end flat at zBoom +-nW/2
 axisY  = 12;            // motor and boom axis, same as i26
 xFace  = 8;             // motor mounting face, same as i26
 plateT = 4;
-frontH = 44;            // height of the front section
+motorD = 34.8;          // largest diameter of a 2807 motor (Anoel X2807 1500kv, 58g), holes on a 19mm circle
+propX  = 18.5;          // motor plate to propeller, measured
+frontH = 48;            // height of the front section, the plate screws must stay clear of the turning motor
 nWall  = 2.5;
 // tail boom joint, values proven with boom_test.scad
 jW = 22; jCham = 4; jL = 50; jClr = 0.1; jStop = 4; jScrews = [12,38];
 xSock  = -178;          // rear end of the socket
 xCav   = -33;           // rear end of the cavity, main spar is behind it
-plateScrew = [18,9];    // y and z distance of the plate screws from the axis
+plateScrew = [20,9];    // y and z distance of the plate screws from the axis
 
 // tail boom: plug and four 1.5mm GFK rods in the corners. They are 250mm long, half of a 500mm rod.
 // The rear part (tailMount) is glued on the rods. It replaces the 8mm tube and its flange (tubeFlansh2) of the i26,
@@ -55,7 +57,7 @@ module nacelle() difference(){
     // cavity, open to the inner wing
     translate([xCav,axisY-14,zBoom-nW/2-1]) cube([xFace-plateT-xCav+1,28,nW-nWall+1]);
     // motor cables between the lower plate screws
-    translate([-12,axisY-19,zBoom-5.5]) cube([30,10,11]);
+    translate([-12,axisY-frontH/2+3,zBoom-5.5]) cube([30,12,11]);
     // screws of the motor plate, M3 inserts
     for(y=[-1,1]*plateScrew[0], z=[-1,1]*plateScrew[1]) atAxis() translate([xFace-plateT-9,y,z]) rotate([0,90,0]) cylinder(d=4,h=20,$fn=30);
     // tail boom socket

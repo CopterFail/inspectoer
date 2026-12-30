@@ -38,7 +38,7 @@ Several parts need support or a particular orientation. See [doc_files/stl_list.
 - Rear wing tube: 6 mm diameter, 400 mm long
 - 2 tail boom tubes: 8 mm diameter, about 440 mm long
 - 8 fiberglass rods: 1.5 mm diameter, 500 mm long
-- 2 motors, size 2307
+- 2 motors, size 2807, 1500 kV (58 g each)
 - 2 propellers, 7-inch two-blade (70x45x2); these work better than the 5-inch three-blade ones (50x55x3) tried first
 - 3 servos: 2 for the ailerons, 1 for the elevator
 - Flight controller, receiver, GPS, FPV camera and video transmitter
