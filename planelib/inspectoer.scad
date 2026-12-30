@@ -23,6 +23,7 @@ function s(z) = 250 - (z-50) / 500 * (250-170);	// calculate the size of the win
 zBase   = 50;  // position of the fuselage/wing 
 zBoom   = 150; // motor mount
 nacelleW = 28.4; // i27: width of the nacelle, both wing parts end flat at zBoom +-nacelleW/2, see i27_nacelle.scad
+insertM3 = 4.7;     // i27: hole for M3 heat-set inserts, 5.3mm diameter and 4.9mm long (measured)
 zRuder1 = 280; // start of the ruder
 zRuderDist = 90; // size of the 1st and the 3rd ruder mount
 zHorn   = zRuder1+zRuderDist; // position of the ruder horn 

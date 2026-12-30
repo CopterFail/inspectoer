@@ -176,7 +176,7 @@ module tub(segs=[0,1,2,3]) {
         xmove(fl-260) xflip() tubes();
         // the long rods leave the bulkhead at an angle of about 15 degree, the nose needs straight guide pins
         sides() translate([xBulk-7,0,36]) yrot(90) cylinder(d=pinD,h=20,$fn=30);
-        sides() translate([screwX,12,screwZ]) xrot(-90) cylinder(d=4,h=20,$fn=30); // M3 insert
+        sides() translate([screwX,12,screwZ]) xrot(-90) cylinder(d=insertM3,h=20,$fn=30); // M3 insert
         box(xBulk-1,xBulk+bulkT+1,-19.7,-13.9,-7.1,7.1);                        // slot for the tab
         box(xBulk-1,xBulk+1.5,-21.2,-12.4,-9.1,9.1);                            // recess for its flange
         box(xBulk-1,xBulk+bulkT+1,-9,-9+plug.x,18,18+plug.y);                   // video connector
@@ -190,7 +190,7 @@ module tab() difference(){
         box(xBulk,xBulk+14,-19.6,-14,-7,7);
         box(xBulk,xBulk+1.4,-21,-12.6,-9,9);
     }
-    translate([xBulk+9,-30,0]) xrot(-90) cylinder(d=4,h=20,$fn=30);            // M3 insert
+    translate([xBulk+9,-30,0]) xrot(-90) cylinder(d=insertM3,h=20,$fn=30);     // M3 insert
 }
 
 module shell(x0,x1) difference(){ intersection(){ outer(); lidSpace(); box(x0,x1,-100,100,-100,100); } inner(); }

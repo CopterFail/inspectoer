@@ -59,7 +59,7 @@ module nacelle() difference(){
     // motor cables between the lower plate screws
     translate([-12,axisY-frontH/2+3,zBoom-5.5]) cube([30,12,11]);
     // screws of the motor plate, M3 inserts
-    for(y=[-1,1]*plateScrew[0], z=[-1,1]*plateScrew[1]) atAxis() translate([xFace-plateT-9,y,z]) rotate([0,90,0]) cylinder(d=4,h=20,$fn=30);
+    for(y=[-1,1]*plateScrew[0], z=[-1,1]*plateScrew[1]) atAxis() translate([xFace-plateT-9,y,z]) rotate([0,90,0]) cylinder(d=insertM3,h=20,$fn=30);
     // tail boom socket
     atAxis(){
         alongX(xSock-100,jL+101.5) section(jW+2*jClr,jCham+jClr*0.6);
@@ -98,7 +98,7 @@ module tailBoom() atAxis() difference(){
         hull(){ alongX(xSock+jL-1.52,0.01) section(jW,jCham,0.6); alongX(xSock+jL-0.01,0.01) section(jW-2,jCham-0.5,0.6); }
     }
     boomRods();
-    for(x=jScrews) translate([xSock+x,-jW/2-1,0]) rotate([-90,0,0]) cylinder(d=4,h=9,$fn=30);     // M3 inserts
+    for(x=jScrews) translate([xSock+x,-jW/2-1,0]) rotate([-90,0,0]) cylinder(d=insertM3,h=9,$fn=30);     // M3 inserts
     translate([xMid-1,cabY,0]) rotate([0,90,0]) cylinder(d=cabD,h=300,$fn=40);
 }
 

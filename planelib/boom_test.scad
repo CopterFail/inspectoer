@@ -16,7 +16,7 @@ stop   = 4;             // closed end of the socket, with an opening for cables
 rodD   = 2;             // hole for the 1.5mm GFK rods, same as in the fuselage
 rodP   = 7.5;           // rod position in y and z
 screws = [12,38];       // distance from the rear end of the socket
-insertD = 4;            // hole for M3 insert
+insertD = 4.7;          // hole for M3 insert, 5.3mm diameter and 4.9mm long
 
 module section(w,c,low=0) polygon([   // drawn in z,y
     [-w/2+c-low,-w/2+low],[w/2-c+low,-w/2+low],[w/2,-w/2+c],[w/2,w/2-c],[w/2-c,w/2],[-w/2+c,w/2],[-w/2,w/2-c],[-w/2,-w/2+c]]);
