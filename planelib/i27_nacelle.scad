@@ -15,7 +15,7 @@ plateT = 4;
 frontH = 44;            // height of the front section
 nWall  = 2.5;
 // tail boom joint, values proven with boom_test.scad
-jW = 22; jCham = 4; jL = 50; jClr = 0.2; jStop = 4; jScrews = [12,38];
+jW = 22; jCham = 4; jL = 50; jClr = 0.1; jStop = 4; jScrews = [12,38];
 xSock  = -178;          // rear end of the socket
 xCav   = -33;           // rear end of the cavity, main spar is behind it
 plateScrew = [18,9];    // y and z distance of the plate screws from the axis
