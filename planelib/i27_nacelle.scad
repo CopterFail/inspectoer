@@ -55,10 +55,12 @@ module nacelle() difference(){
     // nothing in front of the plate seat
     translate([xFace-plateT,-100,0]) cube([100,200,400]);
     // cavity, open to the inner wing
-    translate([xCav,axisY-14,zBoom-nW/2-1]) cube([xFace-plateT-xCav+1,28,nW-nWall+1]);
+    // rear end like a roof with 45 degree slopes: it is the ceiling when printed standing. Main spar keeps 2.5mm wall
+    translate([0,axisY,zBoom-nW/2-1]) linear_extrude(nW-nWall+1)
+        polygon([[xFace-plateT+1,-14],[xCav+8,-14],[xCav-3.5,-2.5],[xCav-3.5,2.5],[xCav+8,14],[xFace-plateT+1,14]]);
     // motor cables between the lower plate screws
-    // the inner side has a 45 degree slope: printed on the outer side, the block with the insert above it needs no support
-    atAxis() alongX(-12,30) polygon([[5.5,-21],[1.5,-21],[-5.5,-14],[-5.5,-9],[5.5,-9]]);
+    // 45 degree slope at the rear end, printed standing it needs no support
+    translate([0,axisY,zBoom-5.5]) linear_extrude(11) polygon([[20,-21],[-5,-21],[-12,-14],[-12,-9],[20,-9]]);
     // screws of the motor plate, M3 inserts
     for(y=[-1,1]*plateScrew[0], z=[-1,1]*plateScrew[1]) atAxis() translate([xFace-plateT-9,y,z]) rotate([0,90,0]) cylinder(d=insertM3,h=20,$fn=30);
     // tail boom socket
