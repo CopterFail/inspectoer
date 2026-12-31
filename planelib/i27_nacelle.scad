@@ -57,7 +57,8 @@ module nacelle() difference(){
     // cavity, open to the inner wing
     translate([xCav,axisY-14,zBoom-nW/2-1]) cube([xFace-plateT-xCav+1,28,nW-nWall+1]);
     // motor cables between the lower plate screws
-    translate([-12,axisY-frontH/2+3,zBoom-5.5]) cube([30,12,11]);
+    // the inner side has a 45 degree slope: printed on the outer side, the block with the insert above it needs no support
+    atAxis() alongX(-12,30) polygon([[5.5,-21],[1.5,-21],[-5.5,-14],[-5.5,-9],[5.5,-9]]);
     // screws of the motor plate, M3 inserts
     for(y=[-1,1]*plateScrew[0], z=[-1,1]*plateScrew[1]) atAxis() translate([xFace-plateT-9,y,z]) rotate([0,90,0]) cylinder(d=insertM3,h=20,$fn=30);
     // tail boom socket
