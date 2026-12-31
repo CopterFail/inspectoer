@@ -80,6 +80,9 @@ module nacelle() difference(){
     wingElectric();
 }
 
+// standing on the motor side: lying on the outer side the long part warped too much (ABS)
+module printNacelle() translate([-zBoom,-axisY,xFace-plateT]) rotate([0,90,0]) nacelle();
+
 module motorPlate() difference(){
     frontSection(plateT,xFace-plateT);
     atAxis(){
@@ -139,7 +142,7 @@ module tailMount(cable=true) difference(){
 
 module show_nacelle(){
     if(part=="both"){ color("SteelBlue") render() nacelle(); color("Orange") render() motorPlate(); color("Silver") render() tailBoom(); color("Orange") render() tailMount(); }
-    if(part=="nacelle") translate([0,0,zBoom+nW/2]) rotate([180,0,0]) nacelle();    // outer side down
+if(part=="nacelle") printNacelle();   // right nacelle, mirror y for the left one
     if(part=="boom") translate([0,0,-xMid]) rotate([0,-90,0]) translate([0,-axisY,-zBoom]) tailBoom();   // joint down, plug up
     // lying on the outer side
     if(part=="tail") mirror([0,1,0]) translate([-xMid,-axisY,zBoom+jW/2]) rotate([180,0,0]) tailMount();
