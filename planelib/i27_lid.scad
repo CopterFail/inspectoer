@@ -307,10 +307,10 @@ module frontLid() {
         vtxDucts();
         for(a=[10,12.75], x=[-a,a], z=[-a,a]) translate([vtxX+x,vtxFloor-3,z]) xrot(-90) cylinder(d=2.2,h=6+vtxGap,$fn=20);
         box(tray[1]-1, tray[1]+15, vtxFloor, vtxFloor+5, -8, 8);                // cables to the nose
-        // antenna holders: the cable is laid in through the slit from the front, like on the i26
-        sides() antenna() { translate([0,0,5]) cylinder(d=3.25,h=60,$fn=30); translate([0,-1,5]) cube([antFin+5,2,60]); }
-        // sunk channels with round bottom, the thin cables do not run over edges
-        sides() antCable();
+        // antenna holders like on the i26: both cables leave the transmitter to the rear, cross in a wide arc and get to the
+        // opposite holder from the inside. They are laid in through the slit, the antenna (3.3mm) is clamped in the bore.
+        sides() antenna() translate([0,0,5]) { cylinder(d=3.25,h=60,$fn=30); translate([-1,0,0]) cube([2,10,60]); }
+        // sunk channel with round bottom, the thin cable does not run over edges
         camCable(d=5.5, dy=40);
         // camera and servo, mounted from the top
         translate([shaftX,camY,0]) xrot(-90) cylinder(r=camR,h=60,$fn=80);
@@ -332,10 +332,9 @@ module frontLid() {
     }
 }
 
-// cable channels, open at the top: transmitter - camera, transmitter - antenna holder
+// cable channel, open at the top: transmitter - camera
 module channel(p,q,d,dy) hull() for(a=[p,q]) translate(a) { sphere(d=d,$fn=30); if(dy>0) xrot(-90) cylinder(d=d,h=dy,$fn=30); }
 module camCable(d,dy) channel([tray[1]-1,34.3,0], [shaftX-camR+1,29.3,0], d, dy);
-module antCable() channel([tray[0]+1,38.2,15.5], [xAnt-1.2,38.2,17.2], 3, 20);
 
 module antenna() translate([xAnt,34,14]) xrot(35) yrot(0) xrot(-90) yrot(-15) children();
 
