@@ -34,8 +34,8 @@ xH0    = xHooks[0]-3;            // tongue start and end
 xH1    = xHooks[3]+hookL+9;
 xCut   = 104;                   // joint of the two front lid parts
 xTip   = 263;                   // joint of the nose tip, in front of the camera
-// print parts, max. height 200mm: name, x from, x to. They are printed with the front side down, only the tab
-// and the nose tip stand on their rear side.
+// print parts, max. height 200mm: name, x from, x to. They are printed with the front side down, only the tab,
+// the nose tip and tub1 stand on their rear side.
 printParts = [ ["print_tip",xTip,300], ["print_nose",xCut,xTip], ["print_lid",-100,xCut], ["print_hood",-200,0],
                ["print_tub0",-300,-140], ["print_tub1",-150,30], ["print_tub2",20,300], ["print_tab",200,300] ];
 
@@ -136,27 +136,29 @@ module nub( z0, z1, y0, y1, l, lead=0 ) {
 module bed() difference(){
     intersection(){
         union(){
-            inner();
-            intersection(){ xmove(fl-260) xflip() vnf_polyhedron( vnf_small_offset( fvnf_0, -wallT+1 ) ); union(){ box(-100,24,-100,100,-49.5,49.5); box(31,300,-100,100,-100,100); } }
+            intersection(){ inner(); union(){ box(-100,24,-100,100,-48,48); box(24,300,-100,100,-100,100); } }  // not into the recess of the wing root
+            intersection(){ xmove(fl-260) xflip() vnf_polyhedron( vnf_small_offset( fvnf_0, -wallT+1 ) ); union(){ box(-100,24,-100,100,-48,48); box(31,300,-100,100,-100,100); } }
         }
         union(){
-            box(bedX[0],xBulk+1,-60,bedY,-60,60);
-            // sides, 45 degree at the front end: printed without support
-            sides() translate([0,-60,0]) xrot(-90) linear_extrude(bedTop+60) polygon([[bedX[0],-bedW/2],[bedEnd,-bedW/2],[bedEnd+35,-bedW/2-35],[bedX[0],-bedW/2-35]]);
+            // 45 degree at the ends: printed without support (tub1 stands on its rear side, tub2 on the front side)
+            translate([0,0,-60]) linear_extrude(120) polygon([[bedX[0],bedY],[xBulk+1,bedY],[xBulk+1,-60],[bedX[0]-35,-60]]);
+            sides() translate([0,-60,0]) xrot(-90) linear_extrude(bedTop+60) polygon([[bedX[0],-bedW/2],[bedEnd,-bedW/2],[bedEnd+35,-bedW/2-35],[bedX[0]-35,-bedW/2-35]]);
         }
     }
     sides() fuse2Finger(0);     // keep the finger grips
     wingElectric();             // keep the tunnels for the cables to the wings
+    box(-28,-8,3,20,-60,60);    // the front tunnel is open at the top here
+    xTube(diameter=dBar1, tubeoffset=tubeOffset1);
     xtPocket();
 }
 
 module xtPocket() translate([0,0,-xtZ[1]]) linear_extrude(xtZ[1]-xtZ[0]) polygon([[xtX[0],bedTop-xtD],[xtX[1],bedTop-xtD],
     [xtX[1]+xtD+1,bedTop+1],[xtX[1]+xtD+1,hookTop],[xtX[0]-xtD-1,hookTop],[xtX[0]-xtD-1,bedTop+1]]);
 
-// four posts for the flight controller, 45 degree on the front side: printed without support
+// four posts for the flight controller, 45 degree on the rear side: printed without support
 module fcPosts() for(x=[-1,1]*fcHoles.x/2, z=[-1,1]*fcHoles.y/2) translate([fcX+x,0,z]) hull(){
     translate([0,-26.5,0]) xrot(-90) cylinder(d=7,h=fcY+26.5,$fn=40);
-    translate([fcY+26.5,-26.5,0]) xrot(-90) cylinder(d=7,h=0.1,$fn=40);
+    translate([-fcY-26.5,-26.5,0]) xrot(-90) cylinder(d=7,h=0.1,$fn=40);
 }
 
 // segs: segments of the fuselage, they have teeth at the joints x=-140, 30 and 200
@@ -194,7 +196,8 @@ module tub(segs=[0,1,2,3]) {
                 box(x0,x1,-100,100,-100,100);
                 union(){
                     sides() box(xBulk-8, xBulk+1, -5, 5, 31, 100);
-                    sides() box(screwX-6, screwX+6, 11, ySplit, screwZ-5, 49);
+                    sides() translate([0,ySplit,0]) xrot(90) linear_extrude(ySplit-11)     // 45 degree on the rear side
+                        polygon([[screwX+6,screwZ-5],[screwX-6,screwZ-5],[screwX-16,48],[screwX+6,48]]);
                 }
             }
         }
@@ -205,6 +208,7 @@ module tub(segs=[0,1,2,3]) {
         for(x=[-1,1]*fcHoles.x/2, z=[-1,1]*fcHoles.y/2) translate([fcX+x,fcY-8,z]) xrot(-90) cylinder(d=fcScrew,h=20,$fn=30);
         // keep the holes for the long GFK rods open, also in the bulkhead and the blocks
         fuse2Tubes();
+        sides() box(-14,-8.5,-0.5,3,46,53);         // splinters between the side rod and the front cable tunnel
         // the long rods leave the bulkhead at an angle of about 15 degree, the nose needs straight guide pins
         sides() translate([xBulk-7,0,36]) yrot(90) cylinder(d=pinD,h=20,$fn=30);
         sides() translate([screwX,12,screwZ]) xrot(-90) cylinder(d=insertM3,h=20,$fn=30); // M3 insert
@@ -385,7 +389,7 @@ if( part=="both" ) {
 module printPart(name) {
     p = [for(q=printParts) if(q[0]==name) q][0];
     lowest = name=="print_hood" ? xSplit-gap : name=="print_tub2" ? xBulk+bulkT : p[2];
-    rearDown = name=="print_tab" ? xBulk : name=="print_tip" ? xTip : undef;   // x of the rear end
+    rearDown = name=="print_tab" ? xBulk : name=="print_tip" ? xTip : name=="print_tub1" ? -145 : undef;   // x of the rear end
     translate([0,0, is_undef(rearDown) ? lowest : -rearDown]) yrot( is_undef(rearDown) ? 90 : -90 ) intersection(){
         union(){
             if(name=="print_tip" || name=="print_nose" || name=="print_lid") frontLid();

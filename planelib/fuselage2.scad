@@ -193,8 +193,10 @@ module fuse2Finger( r=0 )
     translate([0,0,-z0]) scale([1,1,k]) translate([0,0,z0]) fuseFinger( df=25-r ); // here r has only the half effect
 }
 
+wingIn = 1.5;   // the recess for the wing root is deeper than the wing needs, compensates warping of wing_0
 module fuse2Solid( seg=0, r=0 )
 {
+    wi = r==0 ? wingIn : 0;     // the inner side of the wall stays where it is
     difference(){
         union(){
 			length = (seg<4) ? 170 : 4 * 170;
@@ -209,8 +211,8 @@ module fuse2Solid( seg=0, r=0 )
 			fuse2Finger( r );
 			mirror([0,0,1]) fuse2Finger( r );
 			// 3mm cutout for wind with SD6060 profile, oversize is 0.5mm:
-			spant3d( d=5, offset=+(o(zBase)+[0,0,r]), size=s(zBase), r=0.5-r, p=pSD6060 );
-			spant3d( d=5, offset=-(o(zBase)+[0,0,r+5]), size=s(zBase), r=0.5-r, p=pSD6060 ); // spant3d is not centered, so we need to substract 5mm to the offset
+			spant3d( d=5+wi, offset=+(o(zBase)+[0,0,r-wi]), size=s(zBase), r=0.5-r, p=pSD6060 );
+			spant3d( d=5+wi, offset=-(o(zBase)+[0,0,r+5]), size=s(zBase), r=0.5-r, p=pSD6060 ); // spant3d is not centered, so we need to substract 5mm to the offset
 			*translate([-308-r,0,0]) cube([fuseWidth*2,fuseWidth*2,fuseWidth*2], center=true); // cutout for the tail of the fuselage
         }
      }
