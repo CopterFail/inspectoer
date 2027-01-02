@@ -79,6 +79,15 @@ fcScrew = 2.5;                  // M3 cuts its own thread
 plug    = [6,13];               // the 4 pin Dubox plug (10.2 x 2.6mm) of the video system passes the bulkhead (y,z)
 plugServo = [6,10];             // same for the 3 pin servo plug
 xAnt    = 122;
+antFin  = 13;                   // length of the fin in front of the antenna holders, ends behind the transmitter recess
+// ventilation: NACA inlets in both sides of the fuselage, above the battery bed and the rods. The air leaves through the holes in the tail
+ventX   = [166,206];            // throat, tip
+ventY   = [5.5,16.5];
+// the transmitter stands on 3mm pads, two NACA inlets in front of it blow below and above it, outlet behind it
+vtxGap  = 3;
+vtxIn   = [187,219];            // throat, tip
+vtxInZ  = [9,20];               // outside of the channel for the camera cable
+vtxOutZ = 9;                    // half width of the outlet, between the antenna holders
 pinD    = 2;                    // guide pins, cut from the same 1.5mm GFK rod as the long rods
 screwX  = -30; screwZ = 43;     // screws of the rear hood
 
@@ -86,6 +95,27 @@ module outer() xmove(fl-260) xflip() vnf_polyhedron( fvnf_0 );
 module inner() xmove(fl-260) xflip() vnf_polyhedron( vnf_small_offset( fvnf_0, -wallT ) );
 module sides() { children(); mirror([0,0,1]) children(); }
 module box(x0,x1,y0,y1,z0,z1) translate([x0,y0,z0]) cube([x1-x0,y1-y0,z1-z0]);
+
+// outline of a NACA inlet: throat at x=0 (extended by e to the rear), tip at x=l, width w
+module nacaOutline(l,w,e=0) let( h=[.5,.49,.45,.41,.365,.31,.24,.155,.1,.08,.083] ) polygon([
+    [-e,-w/2], for(i=[0:10]) [l*i/10,-w*h[i]], for(i=[10:-1:0]) [l*i/10,w*h[i]], [-e,w/2] ]);
+
+// inlet in the right side of the fuselage, the rear edge is sloped to the inside
+module sideVent() intersection(){
+    translate([ventX[0],(ventY[0]+ventY[1])/2,30]) linear_extrude(40) nacaOutline(ventX[1]-ventX[0], ventY[1]-ventY[0], e=8);
+    translate([0,30,0]) xrot(90) linear_extrude(40) polygon([[ventX[1]+1,42.9],[ventX[0],40.5],[ventX[0]-5.5,40.5],[ventX[0]+1.5,48],[ventX[0]+1.5,70],[ventX[1]+1,70]]);
+}
+
+// air guides of the transmitter. wall>0: the material below them
+module vtxDucts(wall=0) {
+    sides() intersection(){
+        if(wall>0) box(tray[1],vtxIn[1],0,100,vtxInZ[0]-wall,vtxInZ[1]+wall);
+        else translate([vtxIn[0],100,(vtxInZ[0]+vtxInZ[1])/2]) xrot(90) linear_extrude(100) nacaOutline(vtxIn[1]-vtxIn[0], vtxInZ[1]-vtxInZ[0], e=2);
+        translate([0,0,-50]) linear_extrude(100) polygon([[vtxIn[0]-2,vtxFloor-wall],[vtxIn[0],vtxFloor-wall],[vtxIn[1]+1,31-wall],[vtxIn[1]+1,100],[vtxIn[0]-2,100]]);
+    }
+    // outlet, 45 degree: no support needed
+    translate([0,0,-vtxOutZ-wall]) linear_extrude(2*(vtxOutZ+wall)) polygon([[tray[0]+1,vtxFloor-wall],[tray[0]-wall/2,vtxFloor-wall],[tray[0]-30-wall/2,vtxFloor+30-wall],[tray[0]+1,vtxFloor+30]]);
+}
 
 // space of the lid without the hooks
 module lidSpace(g=0) {
@@ -168,12 +198,13 @@ module tub(segs=[0,1,2,3]) {
                 }
             }
         }
+        if(max(segs)>=2) sides() sideVent();
         if(max(segs)>=2) xtPocket();       // also cut into the inner side of the wall, 3mm remain
         // the battery bed is cut into the lower wall at the front
         if(x1>xBulk) box(150,bedX[1],bedY,-12,-bedW/2,bedW/2);
         for(x=[-1,1]*fcHoles.x/2, z=[-1,1]*fcHoles.y/2) translate([fcX+x,fcY-8,z]) xrot(-90) cylinder(d=fcScrew,h=20,$fn=30);
         // keep the holes for the long GFK rods open, also in the bulkhead and the blocks
-        xmove(fl-260) xflip() tubes();
+        fuse2Tubes();
         // the long rods leave the bulkhead at an angle of about 15 degree, the nose needs straight guide pins
         sides() translate([xBulk-7,0,36]) yrot(90) cylinder(d=pinD,h=20,$fn=30);
         sides() translate([screwX,12,screwZ]) xrot(-90) cylinder(d=insertM3,h=20,$fn=30); // M3 insert
@@ -226,6 +257,7 @@ module frontLid() {
                         box(tray[1], tray[1]+1.5, vtxFloor-1.5, 40, -tray[2]-1.5, tray[2]+1.5);
                         box(tray[1], tray[1]+12, vtxFloor+9, 40, -tray[2]-1.5, tray[2]+1.5);
                     }
+                    vtxDucts(wall=1.5);
                     // material below the channel for the camera cable
                     camCable(d=9, dy=0);
                     // servo shelf
@@ -257,15 +289,26 @@ module frontLid() {
                 for(x=xHooks) translate([x,0,0]) nub( zt-0.1, xi-clr, hookTop-hookT, hookTop, hookL, lead=0.8 );
             }
             rearTongue(xSplit, 26.8, 15);
-            // antenna holders
-            sides() antenna() cylinder(d=8,h=26,$fn=40);
+            // antenna holders, they end at the inner side of the lid. Fin in front: printed without support
+            difference(){
+                sides() antenna() hull(){ cylinder(d=8,h=26,$fn=40); translate([antFin,0,0]) cylinder(d=2,h=6.5,$fn=20); }
+                inner();
+            }
         }
         // transmitter: open at the top, cooled by the air stream
-        box(tray[0], tray[1], vtxFloor, 100, -tray[2], tray[2]);
-        for(a=[10,12.75], x=[-a,a], z=[-a,a]) translate([vtxX+x,vtxFloor-3,z]) xrot(-90) cylinder(d=2.2,h=6,$fn=20);
+        difference(){
+            box(tray[0], tray[1], vtxFloor, 100, -tray[2], tray[2]);
+            // pads for both hole patterns, 45 degree on the front side
+            for(x=[-1,1], z=[-1,1]) hull() for(a=[10,12.75]) translate([vtxX+x*a,vtxFloor-0.1,z*a]) xrot(-90) {
+                cylinder(d=5,h=vtxGap+0.1,$fn=30);
+                translate([vtxGap,0,0]) cylinder(d=5,h=0.1,$fn=30);
+            }
+        }
+        vtxDucts();
+        for(a=[10,12.75], x=[-a,a], z=[-a,a]) translate([vtxX+x,vtxFloor-3,z]) xrot(-90) cylinder(d=2.2,h=6+vtxGap,$fn=20);
         box(tray[1]-1, tray[1]+15, vtxFloor, vtxFloor+5, -8, 8);                // cables to the nose
         // antenna holders: the cable is laid in through the slit from the front, like on the i26
-        sides() antenna() { translate([0,0,5]) cylinder(d=3.25,h=60,$fn=30); translate([0,-1,5]) cube([10,2,60]); }
+        sides() antenna() { translate([0,0,5]) cylinder(d=3.25,h=60,$fn=30); translate([0,-1,5]) cube([antFin+5,2,60]); }
         // sunk channels with round bottom, the thin cables do not run over edges
         sides() antCable();
         camCable(d=5.5, dy=40);
@@ -300,7 +343,7 @@ module battery() for(i=[0:batteries-1])
     translate([batteries==1 ? 172 : 31+80*i, battY, 0]) cube([batteries==1?80:79.9,45,45],center=true);
 
 module lidParts() {   // components carried by the lid
-    box(vtxX-33.5/2, vtxX+33.5/2, vtxFloor+0.1, vtxFloor+10.6, -33.5/2, 33.5/2);
+    box(vtxX-33.5/2, vtxX+33.5/2, vtxFloor+vtxGap+0.1, vtxFloor+vtxGap+10.6, -33.5/2, 33.5/2);
     box(servoX-11.6, servoX+11.6, servoBottom, servoBottom+23, -6.05, 6.05);
     horn();
     box(servoX-16.3, servoX+16.3, earY+0.05, earY+2.5, -6.05, 6.05);

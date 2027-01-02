@@ -138,6 +138,22 @@ module tubes(height=fuse_height, width=fuse_width, offset=fuse_offset, angs=[90,
         stroke( width=2, epath2( height, width, offset, w=w, d, start, end, path ) );
 }
 
+// holes for the GFK rods of the i27 in plane coordinates. In the rear segment (x<-140) only the one in the middle of the lower side is needed,
+// it ends inside. The others would only leave notches in the tail.
+module fuse2Tubes()
+{
+    intersection(){ xmove(fl-260) xflip() tubes(); translate([-145,-200,-200]) cube([600,400,400]); }
+    intersection(){ xmove(fl-260) xflip() tubes( angs=[5] ); translate([-235,-200,-200]) cube([100,400,400]); }
+}
+
+// recess for the GPS (26x26, 2.5mm deep, 2.5mm floor) with a hole for plug and cable, like fuseGps() of the i26.
+// The upper side is about 5mm higher here and has a slope of 5 degree
+module fuse2Gps()
+{
+    translate([-160,18.6+4,0]) rotate([0,0,5]) cube( [26,8,26], center=true );
+    translate([-150,18,0]) rotate([0,0,5]) cube( [6,30,10], center=true );
+}
+
 // create a bosl2 bezier with 2 point and 2 direction vectors from 4 points
 function mkbez(a=[0,0],b=[10,10],da=[1,0],db=[0,1]) = [ a, a+da, b-db, b];  
 
@@ -210,7 +226,7 @@ module fuse2Skin()
 			}
 
 		
-		fuseGps();
+		fuse2Gps();
 		*fuseElrs();
 			
 		xTube( diameter=dBar1, length=100, tubeoffset=tubeOffset1, $fn=50 );
@@ -220,15 +236,13 @@ module fuse2Skin()
 		
 		
 		//fusePoly();
-        xmove(fl-260) xflip() tubes();
+        fuse2Tubes();
 		wingElectric();
 
 		*fuseCamera();
 		*fuseCamera1();
 		*translate([296,4,0]) rotate([-90,180,-12]) servo_sg90( yadd=0 ); // cam on servo with usual arm
 			
-		translate([260-40,-2,+23+6]) rotate([8,0,0 ]) scale(7) fuseNaca(w=-10);
-		translate([260-40,-2,-23-6]) rotate([180-8,0,0 ]) scale(7) fuseNaca(w=-10);
 		translate([-210,-10,+30+3]) rotate([0,-90,20]) cylinder(d=10+4,h=70,center=true);  // ToFix: collision with inner tube
 		translate([-210,-10,-30-3]) rotate([0,-90,20]) cylinder(d=10+4,h=70,center=true);
 	}
