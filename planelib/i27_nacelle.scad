@@ -89,7 +89,7 @@ module motorPlate() difference(){
     frontSection(plateT,xFace-plateT);
     atAxis(){
         translate([xFace-plateT,0,0]) rotate([0,90,0]) translate([0,0,6]) ScrewMotorPlate(screwlen=20);
-        for(y=[-1,1]*plateScrew[0], z=[-1,1]*plateScrew[1]) translate([-10,y,z]) rotate([0,90,0]) cylinder(d=3.4,h=40,$fn=30);
+        for(y=[-1,1]*plateScrew[0], z=[-1,1]*plateScrew[1]) translate([-10,y,z]) rotate([0,90,0]) cylinder(d=4,h=40,$fn=30);   // M3 with play, the inserts are placed by hand
         translate([-10,-30,-5.5]) cube([40,15,11]);     // motor cables
     }
 }
